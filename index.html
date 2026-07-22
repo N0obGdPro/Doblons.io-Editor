@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Doblons.io Editor</title>
+<link rel="shortcut icon" href="./favicon.png" type="image/png">
+<link rel="icon" href="./favicon.png" type="image/png">
+<style>
+@font-face {
+    font-family: 'regularF';
+    src: url("./regular.ttf");
+}
+html, body {
+    width: 100%;
+    height: 100%;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    -khtml-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+}
+body {
+    background-color: #7786c4;
+    margin: 0;
+    overflow: hidden;
+    font-family: 'regularF', 'Segoe UI', Tahoma, sans-serif;
+}
+#appContainer {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    position: absolute;
+}
+#previewContainer {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 400px;
+}
+#previewCanvas {
+    border-radius: 8px;
+    background: rgba(40, 40, 40, 0.3);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+}
+#editorPanel {
+    width: 380px;
+    height: 100%;
+    background: rgba(40, 40, 40, 0.7);
+    backdrop-filter: blur(10px);
+    border-left: 2px solid rgba(255,255,255,0.1);
+    padding: 20px;
+    overflow-y: auto;
+    box-sizing: border-box;
+    color: #fff;
+}
+#editorPanel::-webkit-scrollbar { width: 6px; }
+#editorPanel::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius: 3px; }
+#editorPanel::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+.panel-title {
+    font-size: 28px;
+    color: #fff;
+    text-align: center;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid rgba(255,255,255,0.2);
+}
+.section {
+    margin-bottom: 18px;
+    background: rgba(0,0,0,0.2);
+    border-radius: 6px;
+    padding: 12px;
+}
+.section-title {
+    font-size: 16px;
+    color: #fbf079;
+    margin-bottom: 10px;
+    text-align: center;
+}
+.control-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 8px;
+}
+.control-label { width: 100px; font-size: 13px; color: rgba(255,255,255,0.8); }
+.control-slider {
+    flex: 1; -webkit-appearance: none; height: 6px; border-radius: 3px;
+    background: rgba(255,255,255,0.2); outline: none;
+}
+.control-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+    background: #5783e0; cursor: pointer; border: 2px solid #fff;
+}
+.control-slider::-moz-range-thumb {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: #5783e0; cursor: pointer; border: 2px solid #fff;
+}
+.control-value { width: 50px; text-align: right; font-size: 13px; color: rgba(255,255,255,0.9); }
+.weapon-row { display: flex; align-items: center; margin-bottom: 6px; gap: 8px; }
+.weapon-name { width: 120px; font-size: 13px; color: rgba(255,255,255,0.8); }
+.weapon-btns { display: flex; align-items: center; gap: 4px; }
+.btn-minus, .btn-plus {
+    width: 28px; height: 28px; border: none; border-radius: 4px;
+    cursor: pointer; font-size: 16px; font-weight: bold;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s; font-family: 'regularF', sans-serif;
+}
+.btn-minus { background: #ea6363; color: #fff; }
+.btn-minus:hover { background: #ee7d7d; }
+.btn-plus { background: #5783e0; color: #fff; }
+.btn-plus:hover { background: #7a9de7; }
+.weapon-count { width: 30px; text-align: center; font-size: 15px; color: #fff; }
+.weapon-toggle {
+    width: 50px; height: 26px; border: none; border-radius: 4px;
+    cursor: pointer; font-size: 11px; font-weight: bold;
+    transition: background 0.2s; font-family: 'regularF', sans-serif;
+}
+.weapon-toggle.on { background: #78d545; color: #fff; }
+.weapon-toggle.off { background: #ea6363; color: #fff; }
+.color-row { display: flex; align-items: center; margin-bottom: 8px; gap: 10px; }
+.color-label { width: 100px; font-size: 13px; color: rgba(255,255,255,0.8); }
+.color-picker {
+    width: 50px; height: 36px; border: 2px solid rgba(255,255,255,0.3);
+    border-radius: 4px; cursor: pointer; padding: 0; background: none;
+}
+.color-picker::-webkit-color-swatch-wrapper { padding: 2px; }
+.color-picker::-webkit-color-swatch { border: none; border-radius: 2px; }
+.color-hex { font-size: 12px; color: rgba(255,255,255,0.6); font-family: monospace; }
+.btn-save {
+    width: 100%; padding: 14px; border: none; border-radius: 6px;
+    background: #78d545; color: #fff; font-size: 20px;
+    font-family: 'regularF', sans-serif; cursor: pointer; transition: background 0.2s;
+    margin-top: 5px;
+}
+.btn-reset {
+    width: 100%; padding: 10px; border: none; border-radius: 6px;
+    background: rgba(255,255,255,0.15); color: #fff; font-size: 14px;
+    font-family: 'regularF', sans-serif; cursor: pointer; transition: background 0.2s;
+    margin-top: 8px;
+}
+@media (max-width: 800px) {
+    #appContainer { flex-direction: column; }
+    #previewContainer { min-width: unset; height: 300px; }
+    #editorPanel { width: 100%; height: calc(100% - 300px); border-left: none; border-top: 2px solid rgba(255,255,255,0.1); }
+}
+</style>
+</head>
+<body>
+<div id="appContainer">
+    <div id="previewContainer">
+        <canvas id="previewCanvas" width="600" height="600"></canvas>
+    </div>
+    <div id="editorPanel">
+        <div class="panel-title">DOBLONS.IO Editor</div>
+        <div class="section">
+            <div class="section-title">&#128200; Dimensions</div>
+            <div class="control-row"><span class="control-label">Length</span><input type="range" class="control-slider" id="s-length" min="40" max="400" value="100" step="2"><span class="control-value" id="v-length">100</span></div>
+            <div class="control-row"><span class="control-label">Width</span><input type="range" class="control-slider" id="s-width" min="20" max="180" value="50" step="2"><span class="control-value" id="v-width">50</span></div>
+            <div class="control-row"><span class="control-label">Rear Length</span><input type="range" class="control-slider" id="s-rearLength" min="10" max="120" value="20" step="1"><span class="control-value" id="v-rearLength">20</span></div>
+            <div class="control-row"><span class="control-label">Nose Length</span><input type="range" class="control-slider" id="s-noseLength" min="10" max="120" value="40" step="1"><span class="control-value" id="v-noseLength">40</span></div>
+            <div class="control-row"><span class="control-label">Cannon Length</span><input type="range" class="control-slider" id="s-cannonLength" min="10" max="150" value="25" step="1"><span class="control-value" id="v-cannonLength">25</span></div>
+            <div class="control-row"><span class="control-label">Cannon Width</span><input type="range" class="control-slider" id="s-cannonWidth" min="10" max="50" value="27" step="1"><span class="control-value" id="v-cannonWidth">27</span></div>
+            <div class="control-row"><span class="control-label">View Mult</span><input type="range" class="control-slider" id="s-viewMult" min="0.3" max="2.0" value="1.1" step="0.05"><span class="control-value" id="v-viewMult">1.1</span></div>
+        </div>
+        <div class="section">
+            <div class="section-title">&#128299; Weapons</div>
+            <div class="weapon-row"><span class="weapon-name">Cannons</span><div class="weapon-btns"><button class="btn-minus" data-w="cannons">-</button><span class="weapon-count" id="w-cannons">0</span><button class="btn-plus" data-w="cannons">+</button></div></div>
+            <div class="weapon-row"><span class="weapon-name">Scatter Cannons</span><div class="weapon-btns"><button class="btn-minus" data-w="scatterCannons">-</button><span class="weapon-count" id="w-scatterCannons">0</span><button class="btn-plus" data-w="scatterCannons">+</button></div></div>
+            <div class="weapon-row"><span class="weapon-name">Swivel Cannons</span><div class="weapon-btns"><button class="btn-minus" data-w="swivelCannons">-</button><span class="weapon-count" id="w-swivelCannons">0</span><button class="btn-plus" data-w="swivelCannons">+</button></div></div>
+            <div class="weapon-row"><span class="weapon-name">Gatlin Cannons</span><div class="weapon-btns"><button class="btn-minus" data-w="gatlinCannons">-</button><span class="weapon-count" id="w-gatlinCannons">0</span><button class="btn-plus" data-w="gatlinCannons">+</button></div></div>
+            <div class="weapon-row"><span class="weapon-name">Twin Cannons</span><div class="weapon-btns"><button class="btn-minus" data-w="twinCannons">-</button><span class="weapon-count" id="w-twinCannons">0</span><button class="btn-plus" data-w="twinCannons">+</button></div></div>
+            <div class="weapon-row"><span class="weapon-name">Quad Cannons</span><div class="weapon-btns"><button class="btn-minus" data-w="quadCannons">-</button><span class="weapon-count" id="w-quadCannons">0</span><button class="btn-plus" data-w="quadCannons">+</button></div></div>
+            <div class="weapon-row"><span class="weapon-name">Berta Cannon</span><button class="weapon-toggle off" id="t-bertaCannon">OFF</button></div>
+            <div class="weapon-row"><span class="weapon-name">Mine Dropper</span><button class="weapon-toggle off" id="t-mineDropper">OFF</button></div>
+            <div class="weapon-row"><span class="weapon-name">Rear Cannon</span><button class="weapon-toggle off" id="t-rearCannon">OFF</button></div>
+        </div>
+        <div class="section">
+            <div class="section-title">&#127912; Colors</div>
+            <div class="color-row"><span class="color-label">Body Color</span><input type="color" class="color-picker" id="c-body" value="#EA6D6C"><span class="color-hex" id="h-body">#EA6D6C</span></div>
+            <div class="color-row"><span class="color-label">Cannon Color</span><input type="color" class="color-picker" id="c-cannon" value="#949494"><span class="color-hex" id="h-cannon">#949494</span></div>
+            <div class="color-row"><span class="color-label">Stroke Color</span><input type="color" class="color-picker" id="c-stroke" value="#525252"><span class="color-hex" id="h-stroke">#525252</span></div>
+        </div>
+        <button class="btn-save" id="btn-save">&#128190; Save as PNG</button>
+        <button class="btn-reset" id="btn-reset">Reset Defaults</button>
+    </div>
+</div>
+<script src="index.js"></script>
+</body>
+</html>
