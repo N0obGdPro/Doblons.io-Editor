@@ -357,13 +357,14 @@ function setupBindings() {
         // Save global context
         var savedCtx = playerContext;
         var savedCanvas = playerCanvas;
-        window.playerCanvas = tmpC;
-        window.playerContext = tmpX;
-
-        renderBoat();
-
-        window.playerCanvas = savedCanvas;
-        window.playerContext = savedCtx;
+        playerCanvas = tmpC;
+        playerContext = tmpX;
+        try {
+            renderBoat();
+        } finally {
+            playerCanvas = savedCanvas;
+            playerContext = savedCtx;
+        }
 
         expX.save();
         expX.translate(EXP / 2, EXP / 2);
@@ -377,6 +378,73 @@ function setupBindings() {
         document.body.appendChild(lnk);
         lnk.click();
         document.body.removeChild(lnk);
+    });
+
+    // Save as SVG (a scalable version of the current boat design)
+    document.getElementById('btn-svg').addEventListener('click', function() {
+        var a = boat;
+        var body = document.getElementById('c-body').value;
+        var cannon = document.getElementById('c-cannon').value;
+        var stroke = document.getElementById('c-stroke').value;
+        var lineWidth = 8.5;
+        var innerLength = a.length - a.rearLength - a.noseLength;
+        var sideLength = 2 * a.cannonLength + a.width + lineWidth;
+        var elements = [];
+        var style = 'stroke="' + stroke + '" stroke-width="' + lineWidth + '" stroke-linejoin="round"';
+        function rect(x, y, width, height, fill, extra) {
+            elements.push('<rect x="' + x + '" y="' + y + '" width="' + width + '" height="' + height + '" rx="1" fill="' + fill + '" ' + style + (extra || '') + '/>');
+        }
+
+        // Side cannons
+        if (a.cannons) {
+            var start = (innerLength / a.cannons + 1) / 2 * -(a.cannons - 1);
+            for (var i = 0; i < a.cannons; i++) rect(-sideLength / 2, start + innerLength / a.cannons * i - a.cannonWidth / 2, sideLength, a.cannonWidth, body);
+        }
+        // Scatter cannons
+        if (a.scatterCannons) {
+            start = (innerLength / a.scatterCannons + 1) / 2 * -(a.scatterCannons - 1);
+            for (i = 0; i < a.scatterCannons; i++) {
+                var sy = start + innerLength / a.scatterCannons * i;
+                rect(-sideLength / 2, sy - a.cannonWidth / 2, sideLength / 2, a.cannonWidth, body);
+                rect(0, sy - a.cannonWidth / 2, sideLength / 2, a.cannonWidth, body);
+            }
+        }
+        if (a.mineDropper || a.rearCannon) rect(-.55 * a.width / 2, -a.length / 2 - 13, .55 * a.width, 17, body);
+
+        // Hull
+        var halfW = a.width / 2;
+        var top = -a.length / 2;
+        var bottom = a.length / 2;
+        elements.push('<path d="M 0 ' + top + ' L ' + (.55 * halfW) + ' ' + top + ' L ' + halfW + ' ' + (top + a.rearLength) + ' L ' + halfW + ' ' + (bottom - a.noseLength) + ' Q ' + halfW + ' ' + (bottom - a.noseLength / 2) + ' 0 ' + bottom + ' Q ' + (-halfW) + ' ' + (bottom - a.noseLength / 2) + ' ' + (-halfW) + ' ' + (bottom - a.noseLength) + ' L ' + (-halfW) + ' ' + (top + a.rearLength) + ' L ' + (-.55 * halfW) + ' ' + top + ' Z" fill="' + body + '" ' + style + '/>');
+
+        var centerCount = Math.max(1, a.swivelCannons || a.gatlinCannons || a.twinCannons || a.quadCannons);
+        var centerStart = (a.length / centerCount + 1) / 2 * (centerCount - 1);
+        function centerY(index) { return centerStart - a.length / centerCount * index; }
+        for (i = 0; i < a.swivelCannons; i++) rect(0, centerY(i) - a.cannonWidth / 2.4, 2 * a.cannonLength, a.cannonWidth / 1.2, cannon);
+        for (i = 0; i < a.gatlinCannons; i++) rect(0, centerY(i) - a.cannonWidth / 2.5, 2.1 * a.cannonLength, a.cannonWidth / 1.25, cannon);
+        if (a.bertaCannon) rect(-a.cannonWidth / 2, 0, a.cannonWidth, 3 * a.cannonLength, cannon);
+        var multiCount = a.twinCannons || a.quadCannons;
+        var barrels = a.quadCannons ? 4 : 2;
+        for (i = 0; i < multiCount; i++) {
+            for (var b = 0; b < barrels; b++) {
+                var angle = (Math.PI * 2 / barrels) * b;
+                var bx = Math.cos(angle) * a.cannonLength * .55;
+                var by = centerY(i) + Math.sin(angle) * a.cannonLength * .55;
+                rect(bx, by - a.cannonWidth / 2.5, 2.1 * a.cannonLength, a.cannonWidth / 1.25, cannon, ' transform="rotate(' + (angle * 180 / Math.PI) + ' ' + bx + ' ' + by + ')" ');
+            }
+        }
+        for (i = 0; i < centerCount; i++) elements.push('<circle cx="0" cy="' + centerY(i) + '" r="' + Math.max(10, 13 * a.viewMult) + '" fill="' + cannon + '" ' + style + '/>');
+
+        var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="-180 -180 360 360"><rect x="-180" y="-180" width="360" height="360" fill="#7786c4"/><g>' + elements.join('') + '</g></svg>';
+        var blob = new Blob([svg], {type: 'image/svg+xml;charset=utf-8'});
+        var url = URL.createObjectURL(blob);
+        var lnk = document.createElement('a');
+        lnk.download = 'boat_doblons_editor.svg';
+        lnk.href = url;
+        document.body.appendChild(lnk);
+        lnk.click();
+        document.body.removeChild(lnk);
+        URL.revokeObjectURL(url);
     });
 
     // Reset
