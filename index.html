@@ -135,6 +135,13 @@ body {
     font-family: 'regularF', sans-serif; cursor: pointer; transition: background 0.2s;
     margin-top: 5px;
 }
+.btn-svg {
+    width: 100%; padding: 12px; border: none; border-radius: 6px;
+    background: #5783e0; color: #fff; font-size: 18px;
+    font-family: 'regularF', sans-serif; cursor: pointer; transition: background 0.2s;
+    margin-top: 8px;
+}
+.btn-svg:hover { background: #7a9de7; }
 .btn-reset {
     width: 100%; padding: 10px; border: none; border-radius: 6px;
     background: rgba(255,255,255,0.15); color: #fff; font-size: 14px;
@@ -184,6 +191,7 @@ body {
             <div class="color-row"><span class="color-label">Stroke Color</span><input type="color" class="color-picker" id="c-stroke" value="#525252"><span class="color-hex" id="h-stroke">#525252</span></div>
         </div>
         <button class="btn-save" id="btn-save">&#128190; Save as PNG</button>
+        <button class="btn-svg" id="btn-svg">&#128196; Save as SVG</button>
         <button class="btn-reset" id="btn-reset">Reset Defaults</button>
     </div>
 </div>
